@@ -882,6 +882,9 @@ export class GenerationQueue {
     const path = url.pathname;
 
     if (path === "/enqueue" && request.method === "POST") {
+      // Pause guard (2026-12-13): upstream LLM API suspended; site stays online.
+      // To restore: remove the guard return below.
+      return jsonResponse({ error: "service_paused", message: "AI 功能暂停中（上游模型服务维护）" }, 503);
       return this.handleEnqueue(request);
     }
 
@@ -1480,6 +1483,12 @@ export default {
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+
+    // Pause guard (2026-12-13): public /enqueue entry returns 503 while the
+    // upstream LLM API is suspended. Non-LLM routes are untouched.
+    if (path === "/enqueue" && request.method === "POST") {
+      return jsonResponse({ error: "service_paused", message: "AI 功能暂停中（上游模型服务维护）" }, 503);
     }
 
     if (path === "/api/pow-challenge" && request.method === "POST") {
